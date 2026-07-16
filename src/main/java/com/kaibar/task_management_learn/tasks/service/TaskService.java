@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 
 @Service
 public class TaskService {
@@ -52,7 +53,15 @@ public class TaskService {
     }
 
     public Task getTaskById(Long id) {
-        return repository.get(id);
+
+        Task task = repository.get(id);
+        if(task != null) {
+            return task;
+        } else {
+            throw new NoSuchElementException("Cannot find element by id=" + id);
+        }
+
+
     }
 
 

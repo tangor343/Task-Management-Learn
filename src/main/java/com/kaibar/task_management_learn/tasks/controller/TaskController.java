@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.NoSuchElementException;
 
 @RestController
 @RequestMapping("/tasks")
@@ -32,8 +33,9 @@ public class TaskController {
         try {
             log.info("Called method: getTaskById, id={}", id);
             return ResponseEntity.status(200).body(service.getTaskById(id));
+
         } finally {
-            log.info("Method: getTaskById, id={} finished", id);
+            log.info("Method: getTaskById, id={} finished and returned: [{}]", id, service.getTaskById(id));
         }
     }
 
