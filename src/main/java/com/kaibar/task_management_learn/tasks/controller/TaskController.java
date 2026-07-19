@@ -6,7 +6,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
 import java.util.List;
 import java.util.NoSuchElementException;
 
@@ -17,7 +16,6 @@ public class TaskController {
     private static final Logger log = LoggerFactory.getLogger(TaskController.class);
 
     private final TaskService service;
-
 
     public TaskController(TaskService service) {
         this.service = service;
@@ -70,7 +68,7 @@ public class TaskController {
         } catch (Exception e) {
             log.info("Method: updateTask, cannot update task id={}, reason={}", id, e.getMessage());
 
-            if (e.getClass().getName().equals(java.util.NoSuchElementException.class.getName())) {
+            if (e.getClass().getName().equals(jakarta.persistence.EntityNotFoundException.class.getName())) {
                 return ResponseEntity.status(404).body(e.getMessage());
             }
             if (e.getClass().getName().equals(java.lang.IllegalStateException.class.getName())){
@@ -104,5 +102,24 @@ public class TaskController {
         }
     }
 
+    @PostMapping("/{id}/start")
+    public ResponseEntity<Task> startTask(
+            @PathVariable("id") Long id
+    ) {
 
+        try {
+            log.info("Called method: startTask, id={}", id);
+            service.startTask(id);
+            return ResponseEntity.status(200).body(service.getTaskById(id));
+        } catch (NoSuchElementException e) {
+            log.info("Method: startTask, cannot find task id={}", id);
+            return ResponseEntity.status(404).build();
+        } catch (IllegalStateException e) {
+            log.info("Method: startTask, {}", e.getMessage());
+            return ResponseEntity.status(403).build();
+        } finally {
+            log.info("Method: startTask finished, id={}", id);
+        }
+
+    }
 }

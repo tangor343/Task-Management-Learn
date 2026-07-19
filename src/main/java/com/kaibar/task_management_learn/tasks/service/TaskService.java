@@ -1,111 +1,75 @@
 package com.kaibar.task_management_learn.tasks.service;
 
-import com.kaibar.task_management_learn.tasks.Task;
-import com.kaibar.task_management_learn.tasks.TaskPriority;
-import com.kaibar.task_management_learn.tasks.TaskStatus;
+import com.kaibar.task_management_learn.tasks.*;
+import jakarta.persistence.EntityNotFoundException;
+import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.NoSuchElementException;
-import java.util.concurrent.atomic.AtomicLong;
 
 @Service
 public class TaskService {
 
-    private final AtomicLong atomicCounter = new AtomicLong();
+    private final TaskRepository repository;
 
-    private final Map<Long, Task> repository = new HashMap<>(Map.of(
-            atomicCounter.addAndGet(1),
-            new Task(
-            1L,
-            1L,
-            2L,
-            TaskStatus.CREATED,
-            LocalDateTime.now(),
-            LocalDateTime.now(),
-            TaskPriority.HIGH
-    ), 2L,
-            new Task(
-                    atomicCounter.addAndGet(1),
-                    1L,
-                    2L,
-                    TaskStatus.IN_PROGRESS,
-                    LocalDateTime.now(),
-                    LocalDateTime.of(2026, 8, 12, 12, 30),
-                    TaskPriority.HIGH
-            ), 3L,
-            new Task(
-                    atomicCounter.addAndGet(1),
-                    2L,
-                    1L,
-                    TaskStatus.DONE,
-                    LocalDateTime.of(2026, 7, 13, 22, 34),
-                    LocalDateTime.now(),
-                    TaskPriority.HIGH
-            )
-    ));
+    private final TaskMapper mapper;
 
 
-
-    public TaskService() {
+    public TaskService(TaskRepository repository, TaskMapper mapper) {
+        this.repository = repository;
+        this.mapper = mapper;
     }
 
     public List<Task> getAllTasks() {
-        return repository.values().stream().toList();
+
+        return repository.findAll().stream().map(mapper::toDomain).toList();
+
     }
 
     public Task getTaskById(Long id) {
 
-        Task task = repository.get(id);
-        if(task != null) {
-            return task;
-        } else {
-            throw new NoSuchElementException("Cannot find element by id=" + id);
-        }
+        TaskEntity task = repository
+                .findById(id)
+                .orElseThrow(
+                        () -> new EntityNotFoundException("Cannot find task by id=" + id)
+                );
 
+        return mapper.toDomain(task);
 
     }
 
 
     public Task createTask(Task taskToCreate) {
-        var createdTask = new Task(
-                atomicCounter.addAndGet(1),
-                taskToCreate.creatorId(),
-                taskToCreate.assignedUserId(),
-                TaskStatus.CREATED,
-                LocalDateTime.now(),
-                taskToCreate.deadlineDate(),
-                taskToCreate.priority()
-        );
 
-        repository.put(createdTask.id(), createdTask);
+        var createdTask = mapper.toEntity(taskToCreate);
+        createdTask.setCreateDateTime(LocalDateTime.now());
+        createdTask.setStatus(TaskStatus.CREATED);
 
-        return createdTask;
+        repository.save(createdTask);
+
+        return mapper.toDomain(createdTask);
 
     }
 
+    @Transactional
     public Task updateTask(Long id, Task taskToUpdate) {
 
-        var task = repository.get(id);
+        var task = repository.findById(id).orElseThrow(() -> new EntityNotFoundException("Cannot find element by id=" + id));
 
-        if(task != null) {
-
-            if (task.status() != TaskStatus.DONE || taskToUpdate.status().equals(TaskStatus.IN_PROGRESS)) {
+            if (task.getStatus() != TaskStatus.DONE || taskToUpdate.status().equals(TaskStatus.IN_PROGRESS)) {
 
                 var updatedTask = new Task(
-                        task.id(),
-                        task.creatorId(),
+                        task.getId(),
+                        task.getCreatorId(),
                         taskToUpdate.assignedUserId(),
                         taskToUpdate.status(),
                         taskToUpdate.deadlineDate(),
-                        task.createDateTime(),
+                        task.getCreateDateTime(),
                         taskToUpdate.priority()
                 );
 
-                repository.put(task.id(), updatedTask);
+                repository.save(mapper.toEntity(updatedTask));
 
                 return updatedTask;
 
@@ -113,18 +77,30 @@ public class TaskService {
                 throw new IllegalStateException("Cannot update completed task");
             }
 
-        } else {
-            throw new NoSuchElementException("Cannot find element by id=" + id);
-        }
-
-
     }
 
     public void deleteTask(Long id) {
-        if(repository.get(id) != null) {
-            repository.remove(id);
+
+        var task = repository.findById(id).orElseThrow(() -> new EntityNotFoundException("Cannot find element by id=" + id));
+            repository.deleteById(id);
+
+    }
+
+    @Transactional
+    public void startTask(Long id) {
+
+        var task = repository.findById(id).orElseThrow(() -> new EntityNotFoundException("Cannot find element by id=" + id));
+        System.out.println("task.getAssignedUserId():" + task.getAssignedUserId());
+        if(task.getAssignedUserId() != null) {
+            Long amountOfActiveTasks = repository.checkAmountOfTasks(task.getAssignedUserId());
+            if(amountOfActiveTasks < 5) {
+                task.setStatus(TaskStatus.IN_PROGRESS);
+            }else {
+                throw new IllegalStateException("User you are trying to assign a task to has reached amount of active tasks limit");
+            }
         } else {
-            throw new NoSuchElementException("Cannot find element by id=" + id);
+            throw new IllegalStateException("Task must have an assigned user before starting");
         }
+
     }
 }
