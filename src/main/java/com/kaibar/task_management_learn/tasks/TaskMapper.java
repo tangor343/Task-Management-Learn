@@ -13,7 +13,8 @@ public class TaskMapper {
                 entity.getStatus(),
                 entity.getCreateDateTime(),
                 entity.getDeadlineDate(),
-                entity.getPriority()
+                entity.getPriority(),
+                entity.getDoneDateTime()
         );
     }
 
@@ -25,7 +26,8 @@ public class TaskMapper {
                 task.status(),
                 task.createDateTime(),
                 task.deadlineDate(),
-                task.priority()
+                task.priority(),
+                task.doneDateTime()
         );
     }
 
