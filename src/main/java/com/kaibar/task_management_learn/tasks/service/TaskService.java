@@ -66,7 +66,8 @@ public class TaskService {
                         taskToUpdate.status(),
                         taskToUpdate.deadlineDate(),
                         task.getCreateDateTime(),
-                        taskToUpdate.priority()
+                        taskToUpdate.priority(),
+                        taskToUpdate.doneDateTime()
                 );
 
                 repository.save(mapper.toEntity(updatedTask));
@@ -81,7 +82,7 @@ public class TaskService {
 
     public void deleteTask(Long id) {
 
-        var task = repository.findById(id).orElseThrow(() -> new EntityNotFoundException("Cannot find element by id=" + id));
+            repository.findById(id).orElseThrow(() -> new EntityNotFoundException("Cannot find element by id=" + id));
             repository.deleteById(id);
 
     }
@@ -90,7 +91,6 @@ public class TaskService {
     public void startTask(Long id) {
 
         var task = repository.findById(id).orElseThrow(() -> new EntityNotFoundException("Cannot find element by id=" + id));
-        System.out.println("task.getAssignedUserId():" + task.getAssignedUserId());
         if(task.getAssignedUserId() != null) {
             Long amountOfActiveTasks = repository.checkAmountOfTasks(task.getAssignedUserId());
             if(amountOfActiveTasks < 5) {
@@ -100,6 +100,27 @@ public class TaskService {
             }
         } else {
             throw new IllegalStateException("Task must have an assigned user before starting");
+        }
+
+    }
+
+    @Transactional
+    public void completeTask(Long id) {
+
+        var task = repository.findById(id).orElseThrow(() -> new EntityNotFoundException("Cannot find element by id=" + id));
+
+        if(task.getAssignedUserId() != null
+        && task.getDeadlineDate() != null
+        && task.getCreateDateTime() != null
+        ) {
+            if (!task.getStatus().equals(TaskStatus.DONE)) {
+                task.setDoneDateTime(LocalDateTime.now());
+                task.setStatus(TaskStatus.DONE);
+            } else {
+                throw new IllegalStateException("Task is already completed");
+            }
+        } else {
+            throw new IllegalStateException("Task fields must be fully completed before completing the task");
         }
 
     }
