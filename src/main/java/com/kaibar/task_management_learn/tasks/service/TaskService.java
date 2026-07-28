@@ -3,6 +3,7 @@ package com.kaibar.task_management_learn.tasks.service;
 import com.kaibar.task_management_learn.tasks.*;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -21,9 +22,25 @@ public class TaskService {
         this.mapper = mapper;
     }
 
-    public List<Task> getAllTasks() {
+    public List<Task> getAllTasksByFilter(SearchAllByFilter filter) {
 
-        return repository.findAll().stream().map(mapper::toDomain).toList();
+        int pageSize = filter.pageSize() != null
+                ? filter.pageSize() : 10;
+
+        int pageNumber = filter.pageNumber() != null
+                ? filter.pageNumber() : 0;
+
+        Pageable pageable = Pageable.ofSize(pageSize).withPage(pageNumber);
+
+        List<TaskEntity> tasks = repository.searchAllByFilter(
+                filter.creatorId(),
+                filter.assignedUserId(),
+                filter.taskStatus(),
+                filter.taskPriority(),
+                pageable
+        );
+
+        return tasks.stream().map(mapper::toDomain).toList();
 
     }
 

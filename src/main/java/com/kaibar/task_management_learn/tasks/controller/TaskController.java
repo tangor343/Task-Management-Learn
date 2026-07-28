@@ -1,10 +1,11 @@
 package com.kaibar.task_management_learn.tasks.controller;
 
 import com.kaibar.task_management_learn.tasks.Task;
+import com.kaibar.task_management_learn.tasks.TaskPriority;
+import com.kaibar.task_management_learn.tasks.TaskStatus;
+import com.kaibar.task_management_learn.tasks.service.SearchAllByFilter;
 import com.kaibar.task_management_learn.tasks.service.TaskService;
 import jakarta.validation.Valid;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -15,7 +16,6 @@ import java.util.List;
 @RequestMapping("/tasks")
 public class TaskController {
 
-    private static final Logger log = LoggerFactory.getLogger(TaskController.class);
 
     private final TaskService service;
 
@@ -31,8 +31,24 @@ public class TaskController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Task>> getAllTasks() {
-            return ResponseEntity.status(200).body(service.getAllTasks());
+    public ResponseEntity<List<Task>> getAllTasks(
+           @RequestParam(name = "creatorId", required = false) Long creatorId,
+           @RequestParam(name = "assignedUserId", required = false) Long assignedUserId,
+           @RequestParam(name = "taskStatus", required = false) TaskStatus taskStatus,
+           @RequestParam(name = "taskPriority", required = false) TaskPriority taskPriority,
+           @RequestParam(name = "pageSize", required = false) Integer pageSize,
+           @RequestParam(name = "pageNumber", required = false) Integer pageNumber
+    ) {
+            var filter = new SearchAllByFilter(
+                    creatorId,
+                    assignedUserId,
+                    taskStatus,
+                    taskPriority,
+                    pageSize,
+                    pageNumber
+            );
+
+            return ResponseEntity.status(200).body(service.getAllTasksByFilter(filter));
     }
 
     @PostMapping
